@@ -27,7 +27,7 @@ docker info >/dev/null
 
 CONTEXTO="$(kubectl config current-context)"
 
-if [[ "$CONTEXTO" != "docker-desktop" ]]; then
+if [[ "$CONTEXTO" != "docker-desktop" && "$CONTEXTO" != "minikube" ]]; then
     echo "[ERROR] Contexto incorrecto: $CONTEXTO"
     exit 1
 fi
