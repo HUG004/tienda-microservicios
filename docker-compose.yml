@@ -88,7 +88,7 @@ services:
     build:
       context: ./api-productos
       dockerfile: Dockerfile
-    image: tienda/api-productos:1.0.0
+    image: tienda/api-productos:1.0.1
     container_name: tienda-api-productos
     restart: unless-stopped
     ports:
@@ -223,7 +223,7 @@ services:
     build:
       context: ./api-pagos
       dockerfile: Dockerfile
-    image: tienda/api-pagos:1.0.0
+    image: tienda/api-pagos:1.0.1
     container_name: tienda-api-pagos
     restart: unless-stopped
     ports:

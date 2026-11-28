@@ -24,7 +24,7 @@ spec:
 
       containers:
         - name: api-productos
-          image: tienda/api-productos:1.0.0
+          image: tienda/api-productos:1.0.1
           imagePullPolicy: IfNotPresent
 
           ports:
