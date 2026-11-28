@@ -255,8 +255,41 @@ try {
 
     $db = conectarBD();
 
+    // GET /api/productos/categorias
+    if ($metodo === 'GET' && $ruta === '/api/productos/categorias') {
+
+        $sql = "
+            SELECT id, nombre, descripcion
+            FROM categorias
+            ORDER BY id ASC
+        ";
+
+        $categorias = $db->query($sql)->fetchAll();
+
+        responder(200, [
+            'mensaje' => 'Categorias obtenidas correctamente',
+            'datos' => $categorias,
+        ]);
+    }
+
     // GET /api/productos
     if ($metodo === 'GET' && $ruta === '/api/productos') {
+
+        $buscar = $_GET['buscar'] ?? '';
+        $categoria = $_GET['categoria'] ?? '';
+
+        if (!is_string($buscar) || !is_string($categoria)) {
+            responder(400, [
+                'error' => [
+                    'codigo' => 'FILTROS_INVALIDOS',
+                    'mensaje' => 'Los filtros deben ser valores validos',
+                ],
+            ]);
+        }
+
+        $buscar = trim($buscar);
+        $parametros = [];
+
         $sql = "
             SELECT
                 p.id,
@@ -272,17 +305,48 @@ try {
             FROM productos p
             INNER JOIN categorias c ON c.id = p.categoria_id
             WHERE p.activo = TRUE
-            ORDER BY p.id ASC
         ";
 
-        $productos = $db->query($sql)->fetchAll();
+        if ($buscar !== '') {
+            $sql .= " AND (
+                p.nombre ILIKE :buscar_nombre
+                OR p.descripcion ILIKE :buscar_descripcion
+            )";
+
+            $parametros['buscar_nombre'] = '%' . $buscar . '%';
+            $parametros['buscar_descripcion'] = '%' . $buscar . '%';
+        }
+
+        if ($categoria !== '') {
+
+            $categoriaId = filter_var(
+                $categoria,
+                FILTER_VALIDATE_INT
+            );
+
+            if ($categoriaId === false || $categoriaId <= 0) {
+                responder(400, [
+                    'error' => [
+                        'codigo' => 'CATEGORIA_INVALIDA',
+                        'mensaje' => 'La categoria debe ser un ID positivo',
+                    ],
+                ]);
+            }
+
+            $sql .= " AND p.categoria_id = :categoria";
+            $parametros['categoria'] = $categoriaId;
+        }
+
+        $sql .= " ORDER BY p.id ASC";
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute($parametros);
 
         responder(200, [
             'mensaje' => 'Productos obtenidos correctamente',
-            'datos' => $productos,
+            'datos' => $stmt->fetchAll(),
         ]);
     }
-
     // GET /api/productos/{id}
     if ($metodo === 'GET' &&
         preg_match('#^/api/productos/([0-9]+)$#', $ruta, $coincidencias)) {
