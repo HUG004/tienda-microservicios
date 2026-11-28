@@ -16,9 +16,9 @@ fi
 ARCHIVOS=(
     "api-productos/db/init.sql"
     "api-inventario/db/init.sql"
-    "database/postgres/03_envios.sql"
-    "database/postgres/06_carrito.sql"
-    "database/postgres/07_pagos.sql"
+    "api-envios/db/init.sql"
+    "api-carrito/db/init.sql"
+    "api-pagos/db/init.sql"
 )
 
 for archivo in "${ARCHIVOS[@]}"; do
@@ -89,11 +89,11 @@ crear_configmap productos api-productos/db/init.sql
 
 crear_configmap inventario api-inventario/db/init.sql
 
-crear_configmap envios database/postgres/03_envios.sql
+crear_configmap envios api-envios/db/init.sql
 
-crear_configmap carrito database/postgres/06_carrito.sql
+crear_configmap carrito api-carrito/db/init.sql
 
-crear_configmap pagos database/postgres/07_pagos.sql
+crear_configmap pagos api-pagos/db/init.sql
 
 echo "===== EJECUTANDO MIGRACIONES ====="
 

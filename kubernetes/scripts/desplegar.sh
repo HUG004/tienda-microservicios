@@ -50,9 +50,9 @@ ARCHIVOS=(
     "kubernetes/scripts/verificar.sh"
     "api-productos/db/init.sql"
     "api-inventario/db/init.sql"
-    "database/postgres/03_envios.sql"
-    "database/postgres/06_carrito.sql"
-    "database/postgres/07_pagos.sql"
+    "api-envios/db/init.sql"
+    "api-carrito/db/init.sql"
+    "api-pagos/db/init.sql"
 )
 
 for archivo in "${ARCHIVOS[@]}"; do

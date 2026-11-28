@@ -15,9 +15,9 @@ fi
 ARCHIVOS_SQL=(
     "api-productos/db/init.sql"
     "api-inventario/db/init.sql"
-    "database/postgres/03_envios.sql"
-    "database/postgres/06_carrito.sql"
-    "database/postgres/07_pagos.sql"
+    "api-envios/db/init.sql"
+    "api-carrito/db/init.sql"
+    "api-pagos/db/init.sql"
 )
 
 echo "===== VERIFICANDO ARCHIVOS SQL ====="
@@ -80,17 +80,17 @@ migrar_sql \
 migrar_sql \
     "Envios" \
     "ENVIOS" \
-    "database/postgres/03_envios.sql"
+    "api-envios/db/init.sql"
 
 migrar_sql \
     "Carrito" \
     "CARRITO" \
-    "database/postgres/06_carrito.sql"
+    "api-carrito/db/init.sql"
 
 migrar_sql \
     "Pagos" \
     "PAGOS" \
-    "database/postgres/07_pagos.sql"
+    "api-pagos/db/init.sql"
 
 echo
 echo "===== MIGRANDO USUARIOS ====="
