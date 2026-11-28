@@ -1,68 +1,116 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: frontend
-  namespace: tienda
+  annotations:
+    deployment.kubernetes.io/revision: "19"
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"labels":{"app":"frontend"},"name":"frontend","namespace":"tienda"},"spec":{"replicas":1,"revisionHistoryLimit":3,"selector":{"matchLabels":{"app":"frontend"}},"template":{"metadata":{"labels":{"app":"frontend"}},"spec":{"automountServiceAccountToken":false,"containers":[{"env":[{"name":"NGINX_DNS_RESOLVER","value":"10.96.0.10"}],"image":"tienda/frontend:1.0.0","imagePullPolicy":"IfNotPresent","livenessProbe":{"failureThreshold":3,"httpGet":{"path":"/","port":"http"},"periodSeconds":15,"timeoutSeconds":5},"name":"frontend","ports":[{"containerPort":4200,"name":"http"}],"readinessProbe":{"failureThreshold":3,"httpGet":{"path":"/","port":"http"},"periodSeconds":10,"timeoutSeconds":5},"resources":{"limits":{"cpu":"250m","memory":"128Mi"},"requests":{"cpu":"50m","memory":"32Mi"}},"startupProbe":{"failureThreshold":30,"httpGet":{"path":"/","port":"http"},"periodSeconds":5,"timeoutSeconds":3}}]}}}}
+  creationTimestamp: "2026-11-27T12:45:00Z"
+  generation: 19
   labels:
     app: frontend
-
+  name: frontend
+  namespace: tienda
+  resourceVersion: "73486"
+  uid: 9a1c4954-2ab7-481d-a440-426bb14ab205
 spec:
+  progressDeadlineSeconds: 600
   replicas: 1
   revisionHistoryLimit: 3
-
   selector:
     matchLabels:
       app: frontend
-
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
   template:
     metadata:
+      annotations:
+        kubectl.kubernetes.io/restartedAt: "2026-11-28T15:41:35-06:00"
       labels:
         app: frontend
-
     spec:
       automountServiceAccountToken: false
-
       containers:
-        - name: frontend
-          image: tienda/frontend:1.0.0
-          imagePullPolicy: IfNotPresent
-
-          ports:
-            - name: http
-              containerPort: 4200
-
-          env:
-            - name: NGINX_DNS_RESOLVER
-              value: "10.96.0.10"
-
-          resources:
-            requests:
-              cpu: "50m"
-              memory: "32Mi"
-            limits:
-              cpu: "250m"
-              memory: "128Mi"
-
-          startupProbe:
-            httpGet:
-              path: /
-              port: http
-            periodSeconds: 5
-            timeoutSeconds: 3
-            failureThreshold: 30
-
-          readinessProbe:
-            httpGet:
-              path: /
-              port: http
-            periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 3
-
-          livenessProbe:
-            httpGet:
-              path: /
-              port: http
-            periodSeconds: 15
-            timeoutSeconds: 5
-            failureThreshold: 3
+      - env:
+        - name: NGINX_DNS_RESOLVER
+          value: 10.96.0.10
+        image: tienda/frontend:1.0.2
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /
+            port: http
+            scheme: HTTP
+          periodSeconds: 15
+          successThreshold: 1
+          timeoutSeconds: 5
+        name: frontend
+        ports:
+        - containerPort: 4200
+          name: http
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /
+            port: http
+            scheme: HTTP
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 5
+        resources:
+          limits:
+            cpu: 250m
+            memory: 128Mi
+          requests:
+            cpu: 50m
+            memory: 32Mi
+        startupProbe:
+          failureThreshold: 30
+          httpGet:
+            path: /
+            port: http
+            scheme: HTTP
+          periodSeconds: 5
+          successThreshold: 1
+          timeoutSeconds: 3
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /etc/nginx/templates/default.conf.template
+          name: nginx-conf
+          subPath: default.conf
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - configMap:
+          defaultMode: 420
+          name: frontend-nginx-config
+        name: nginx-conf
+status:
+  availableReplicas: 1
+  conditions:
+  - lastTransitionTime: "2026-11-28T19:03:01Z"
+    lastUpdateTime: "2026-11-28T19:03:01Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  - lastTransitionTime: "2026-11-28T21:57:16Z"
+    lastUpdateTime: "2026-11-28T21:57:28Z"
+    message: ReplicaSet "frontend-8566cd8856" has successfully progressed.
+    reason: NewReplicaSetAvailable
+    status: "True"
+    type: Progressing
+  observedGeneration: 19
+  readyReplicas: 1
+  replicas: 1
+  terminatingReplicas: 0
+  updatedReplicas: 1
