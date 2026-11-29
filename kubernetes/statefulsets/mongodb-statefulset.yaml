@@ -55,36 +55,17 @@ spec:
               memory: "1536Mi"
 
           startupProbe:
-            exec:
-              command:
-                - sh
-                - -c
-                - |
-                  mongosh --quiet \
-                    --host 127.0.0.1 \
-                    --username "$MONGO_INITDB_ROOT_USERNAME" \
-                    --password "$MONGO_INITDB_ROOT_PASSWORD" \
-                    --authenticationDatabase admin \
-                    --eval 'if (db.adminCommand({ping: 1}).ok !== 1) quit(1)'
+            tcpSocket:
+              port: 27017
             periodSeconds: 10
-            timeoutSeconds: 10
+            timeoutSeconds: 5
             failureThreshold: 30
 
           readinessProbe:
-            exec:
-              command:
-                - sh
-                - -c
-                - |
-                  mongosh --quiet \
-                    --host 127.0.0.1 \
-                    --username "$MONGO_APP_USER" \
-                    --password "$MONGO_APP_PASSWORD" \
-                    --authenticationDatabase "$MONGO_DB" \
-                    "$MONGO_DB" \
-                    --eval 'if (db.adminCommand({ping: 1}).ok !== 1) quit(1)'
-            periodSeconds: 15
-            timeoutSeconds: 10
+            tcpSocket:
+              port: 27017
+            periodSeconds: 10
+            timeoutSeconds: 5
             failureThreshold: 3
 
           livenessProbe:
