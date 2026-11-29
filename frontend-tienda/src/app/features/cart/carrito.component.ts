@@ -182,6 +182,9 @@ const STORAGE_KEY_CHECKOUT = 'techstore_checkout_pendiente';
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Dirección de entrega</label>
                 <textarea
                   [(ngModel)]="direccion"
+                  required
+                  minlength="5"
+                  maxlength="500"
                   [disabled]="!!checkoutPendiente()"
                   rows="2"
                   placeholder="Calle Ejemplo 123, Col. Centro, Celaya, Gto."
@@ -410,8 +413,11 @@ export class CarritoComponent implements OnInit {
     const user = this.auth.usuario();
     if (!user) return;
 
-    if (!/^\d{5}$/.test(this.codigoPostal) || !this.direccion.trim()) {
-      this.errorMsg.set('Completa el código postal de 5 dígitos y la dirección de entrega.');
+  if (
+    !/^\d{5}$/.test(this.codigoPostal) ||
+    this.direccion.trim().length < 5 ||
+    this.direccion.trim().length > 500
+  ) {      this.errorMsg.set('Ingresa un código postal de 5 dígitos y una dirección de entre 5 y 500 caracteres.');
       return;
     }
 

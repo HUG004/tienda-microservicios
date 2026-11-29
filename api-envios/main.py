@@ -93,7 +93,7 @@ def cotizar(req: CotizarReq, user: str = Depends(verify_client_or_internal)):
 class GenerarReq(BaseModel):
     pedido_id: int = Field(..., gt=0)
     codigo_postal: str = Field(..., min_length=5, max_length=5, pattern="^[0-9]{5}$")
-    direccion: str = Field(..., min_length=5)
+    direccion: str = Field(..., min_length=5, max_length=500)
     cantidad: int = Field(..., gt=0)
 
 @app.post("/api/envios/generar")

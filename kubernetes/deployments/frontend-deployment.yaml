@@ -25,7 +25,7 @@ spec:
 
       containers:
         - name: frontend
-          image: tienda/frontend:1.0.3
+          image: tienda/frontend:1.0.4
           imagePullPolicy: IfNotPresent
 
           ports:
