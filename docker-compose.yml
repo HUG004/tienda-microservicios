@@ -44,7 +44,7 @@ services:
     build:
       context: ./api-pedidos
       dockerfile: Dockerfile
-    image: tienda/api-pedidos:1.0.2
+    image: tienda/api-pedidos:1.0.3
     container_name: tienda-api-pedidos
     restart: unless-stopped
     ports:
@@ -88,7 +88,7 @@ services:
     build:
       context: ./api-productos
       dockerfile: Dockerfile
-    image: tienda/api-productos:1.0.0
+    image: tienda/api-productos:1.0.1
     container_name: tienda-api-productos
     restart: unless-stopped
     ports:
@@ -120,7 +120,7 @@ services:
     build:
       context: ./api-envios
       dockerfile: Dockerfile
-    image: tienda/api-envios:1.0.0
+    image: tienda/api-envios:1.0.1
     container_name: tienda-api-envios
     restart: unless-stopped
     ports:
@@ -223,7 +223,7 @@ services:
     build:
       context: ./api-pagos
       dockerfile: Dockerfile
-    image: tienda/api-pagos:1.0.0
+    image: tienda/api-pagos:1.0.1
     container_name: tienda-api-pagos
     restart: unless-stopped
     ports:
@@ -287,7 +287,7 @@ services:
     build:
       context: ./frontend-tienda
       dockerfile: Dockerfile
-    image: tienda/frontend:1.0.0
+    image: tienda/frontend:1.0.4
     container_name: tienda-frontend
     restart: unless-stopped
     ports:

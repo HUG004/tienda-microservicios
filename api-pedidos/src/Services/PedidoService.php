@@ -56,13 +56,13 @@ final class PedidoService
 
         if (
             !is_string($direccion)
-            || trim($direccion) === ''
-            || mb_strlen($direccion) > 500
+            || mb_strlen(trim($direccion)) < 5
+            || mb_strlen(trim($direccion)) > 500
         ) {
             throw new ApiException(
                 400,
                 'DIRECCION_INVALIDA',
-                'La direccion es obligatoria'
+                'La direccion debe contener entre 5 y 500 caracteres'
             );
         }
 

@@ -461,6 +461,16 @@ Declarar esta ruta antes de /api/productos/{id}.
 
 # 4. API de Envíos
 
+**Validación de la dirección de entrega:**
+
+- Campo obligatorio de tipo string.
+- Longitud mínima: 5 caracteres.
+- Longitud máxima: 500 caracteres.
+- Se eliminan los espacios al inicio y al final antes
+  de validar y almacenar la dirección en Pedidos.
+- Pedidos debe validar la dirección antes de crear
+  el pedido y procesar cualquier pago.
+
 Servicio: api-envios
 Puerto: 8003
 Tecnología: Python + FastAPI
@@ -1141,6 +1151,16 @@ Errores:
 - 403 ACCESO_DENEGADO
 - 409 STOCK_INSUFICIENTE
 - 503 SERVICIO_NO_DISPONIBLE
+
+**Validación de la dirección de entrega:**
+
+- Campo obligatorio de tipo string.
+- Longitud mínima: 5 caracteres.
+- Longitud máxima: 500 caracteres.
+- Se eliminan los espacios al inicio y al final antes
+  de validar y almacenar la dirección en Pedidos.
+- Pedidos debe validar la dirección antes de crear
+  el pedido y procesar cualquier pago.
 
 ## 7.2. Consultar historial
 

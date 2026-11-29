@@ -9,14 +9,10 @@ import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
-import java.security.spec.X509EncodedKeySpec;
 import java.sql.Connection;
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.nio.file.Files;
-import java.nio.file.Paths;
+import org.springframework.web.client.HttpStatusCodeException;
 
 @RestController
 public class PagoController {
@@ -34,37 +30,6 @@ public class PagoController {
         this.restTemplate = new RestTemplate(factory);
     }
 
-    // Validar JWT RS256 sin librerías externas
-    private void verifyJwtRs256(String token) throws Exception {
-        String[] parts = token.split("\\.");
-        if (parts.length != 3) throw new Exception("Formato invalido");
-        
-        String publicKeyPem = new String(Files.readAllBytes(Paths.get("/run/secrets/jwt_public.pem")))
-                .replace("-----BEGIN PUBLIC KEY-----", "").replace("-----END PUBLIC KEY-----", "").replaceAll("\\s+", "");
-        
-        byte[] publicKeyBytes = Base64.getDecoder().decode(publicKeyPem);
-        PublicKey publicKey = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(publicKeyBytes));
-
-        Signature sig = Signature.getInstance("SHA256withRSA");
-        sig.initVerify(publicKey);
-        sig.update((parts[0] + "." + parts[1]).getBytes(StandardCharsets.UTF_8));
-        
-        if (!sig.verify(Base64.getUrlDecoder().decode(parts[2]))) throw new Exception("Firma invalida");
-
-        // Validar payload usando regex (sin Jackson)
-        String payloadJson = new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
-        
-        if (!payloadJson.contains("\"iss\":\"api-usuarios\"")) throw new Exception("Issuer invalido");
-        if (!payloadJson.contains("\"aud\":\"tienda-microservicios\"")) throw new Exception("Audience invalido");
-        
-        Matcher matcher = Pattern.compile("\"exp\":(\\d+)").matcher(payloadJson);
-        if (matcher.find()) {
-            long exp = Long.parseLong(matcher.group(1));
-            if (System.currentTimeMillis() / 1000 > exp) throw new Exception("Token expirado");
-        } else {
-            throw new Exception("Token sin expiracion");
-        }
-    }
 
     @GetMapping("/health")
     public ResponseEntity<?> health() { return ResponseEntity.ok(Map.of("status", "ok", "servicio", "api-pagos")); }
@@ -152,27 +117,181 @@ public class PagoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("mensaje", estado.equals("aprobado") ? "Pago procesado" : "Pago rechazado", "datos", Map.of("id", nuevoPago.getId(), "pedido_id", nuevoPago.getPedidoId(), "monto", nuevoPago.getMonto().toString(), "moneda", "MXN", "metodo_pago", nuevoPago.getMetodoPago(), "estado", nuevoPago.getEstado(), "referencia", nuevoPago.getReferencia(), "creado_en", nuevoPago.getCreadoEn().toString())));
     }
 
+    private ResponseEntity<?> verificarAccesoPedido(
+            Long pedidoId,
+            String authHeader) {
+
+        if (authHeader == null
+                || !authHeader.startsWith("Bearer ")
+                || authHeader.substring(7).isBlank()) {
+
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", Map.of(
+                            "codigo", "TOKEN_REQUERIDO",
+                            "mensaje", "Se requiere autenticacion"
+                    )));
+        }
+
+        String pedidosApiUrl = System.getenv("PEDIDOS_API_URL");
+
+        if (pedidosApiUrl == null || pedidosApiUrl.isBlank()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("error", Map.of(
+                            "codigo", "SERVICIO_NO_DISPONIBLE",
+                            "mensaje", "API Pedidos no configurada"
+                    )));
+        }
+
+        try {
+            String pedidosUrl = pedidosApiUrl
+                    + "/api/pedidos/" + pedidoId;
+
+            HttpHeaders headers = new HttpHeaders();
+
+            // Reenviar el JWT original del usuario.
+            headers.set("Authorization", authHeader);
+
+            ResponseEntity<Map> respuesta = restTemplate.exchange(
+                    pedidosUrl,
+                    HttpMethod.GET,
+                    new HttpEntity<>(headers),
+                    Map.class
+            );
+
+            if (respuesta.getStatusCode().value() != 200
+                    || respuesta.getBody() == null
+                    || !(respuesta.getBody().get("datos") instanceof Map)) {
+
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                        .body(Map.of("error", Map.of(
+                                "codigo", "RESPUESTA_INVALIDA",
+                                "mensaje", "No se pudo verificar el pedido"
+                        )));
+            }
+
+            // Pedidos confirmo que el usuario tiene acceso.
+            return null;
+
+        } catch (HttpStatusCodeException e) {
+
+            int status = e.getStatusCode().value();
+
+            if (status == 401) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("error", Map.of(
+                                "codigo", "TOKEN_INVALIDO",
+                                "mensaje", "Token invalido o expirado"
+                        )));
+            }
+
+            if (status == 403) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("error", Map.of(
+                                "codigo", "ACCESO_DENEGADO",
+                                "mensaje", "No tienes permisos para consultar este pago"
+                        )));
+            }
+
+            if (status == 404) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("error", Map.of(
+                                "codigo", "PEDIDO_NO_ENCONTRADO",
+                                "mensaje", "El pedido no existe"
+                        )));
+            }
+
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("error", Map.of(
+                            "codigo", "SERVICIO_NO_DISPONIBLE",
+                            "mensaje", "No se pudo verificar el acceso al pedido"
+                    )));
+
+        } catch (Exception e) {
+
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("error", Map.of(
+                            "codigo", "SERVICIO_NO_DISPONIBLE",
+                            "mensaje", "API Pedidos no disponible"
+                    )));
+        }
+    }
+
     @GetMapping("/api/pagos/pedido/{pedido_id}")
     public ResponseEntity<?> consultarPago(
             @PathVariable("pedido_id") Long pedidoId,
-            @RequestHeader(value = "X-Internal-Token", required = false) String internalToken,
-            @RequestHeader(value = "Authorization", required = false) String authHeader) {
-        
-        String expectedToken = System.getenv("INTERNAL_API_TOKEN");
-        boolean isInternal = expectedToken != null && internalToken != null && internalToken.equals(expectedToken);
-        
-        if (!isInternal) {
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", Map.of("codigo", "TOKEN_AUSENTE", "mensaje", "No autorizado")));
-            try {
-                verifyJwtRs256(authHeader.split(" ")[1]);
-            } catch (Exception e) { return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", Map.of("codigo", "TOKEN_INVALIDO", "mensaje", e.getMessage()))); }
+            @RequestHeader(
+                    value = "X-Internal-Token",
+                    required = false
+            ) String internalToken,
+            @RequestHeader(
+                    value = "Authorization",
+                    required = false
+            ) String authHeader) {
+
+        if (pedidoId == null || pedidoId <= 0) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", Map.of(
+                            "codigo", "DATOS_INVALIDOS",
+                            "mensaje", "Identificador de pedido invalido"
+                    )));
         }
 
-        Optional<Pago> pagoAprobado = pagoRepository.findByPedidoIdAndEstado(pedidoId, "aprobado");
-        Pago pago = pagoAprobado.orElseGet(() -> pagoRepository.findTopByPedidoIdOrderByCreadoEnDesc(pedidoId).orElse(null));
+        String expectedToken = System.getenv("INTERNAL_API_TOKEN");
 
-        if (pago == null) return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", Map.of("codigo", "PAGO_NO_ENCONTRADO", "mensaje", "No hay pagos")));
+        boolean isInternal =
+                expectedToken != null
+                && !expectedToken.isBlank()
+                && internalToken != null
+                && MessageDigest.isEqual(
+                        expectedToken.getBytes(StandardCharsets.UTF_8),
+                        internalToken.getBytes(StandardCharsets.UTF_8)
+                );
 
-        return ResponseEntity.ok(Map.of("mensaje", "Comprobante encontrado", "datos", Map.of("id", pago.getId(), "pedido_id", pago.getPedidoId(), "monto", pago.getMonto().toString(), "moneda", "MXN", "metodo_pago", pago.getMetodoPago(), "estado", pago.getEstado(), "referencia", pago.getReferencia(), "creado_en", pago.getCreadoEn().toString())));
+        // Las solicitudes externas deben verificar la propiedad.
+        if (!isInternal) {
+
+            ResponseEntity<?> error =
+                    verificarAccesoPedido(pedidoId, authHeader);
+
+            if (error != null) {
+                return error;
+            }
+        }
+
+        // Preferir el pago aprobado.
+        Optional<Pago> pagoAprobado =
+                pagoRepository.findByPedidoIdAndEstado(
+                        pedidoId,
+                        "aprobado"
+                );
+
+        // Si no existe un pago aprobado, consultar el mas reciente.
+        Pago pago = pagoAprobado.orElseGet(() ->
+                pagoRepository
+                        .findTopByPedidoIdOrderByCreadoEnDesc(pedidoId)
+                        .orElse(null)
+        );
+
+        if (pago == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", Map.of(
+                            "codigo", "PAGO_NO_ENCONTRADO",
+                            "mensaje", "No hay pagos para este pedido"
+                    )));
+        }
+
+        return ResponseEntity.ok(Map.of(
+                "mensaje", "Comprobante encontrado",
+                "datos", Map.of(
+                        "id", pago.getId(),
+                        "pedido_id", pago.getPedidoId(),
+                        "monto", pago.getMonto().toString(),
+                        "moneda", "MXN",
+                        "metodo_pago", pago.getMetodoPago(),
+                        "estado", pago.getEstado(),
+                        "referencia", pago.getReferencia(),
+                        "creado_en", pago.getCreadoEn().toString()
+                )
+        ));
     }
 }
