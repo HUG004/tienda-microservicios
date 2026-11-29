@@ -1,0 +1,8 @@
+NAME                              READY   STATUS      RESTARTS   AGE    IP           NODE       NOMINATED NODE   READINESS GATES
+api-inventario-6d4845756f-mdkjt   1/1     Running     0          20m    10.244.0.8   minikube   <none>           <none>
+api-productos-5c6dbcfdc6-7f7c2    1/1     Running     0          20m    10.244.0.7   minikube   <none>           <none>
+api-resenas-8788cddc8-52skv       1/1     Running     0          20m    10.244.0.9   minikube   <none>           <none>
+inventario-migrate-df9df          0/1     Completed   0          22m    10.244.0.6   minikube   <none>           <none>
+mongodb-0                         1/1     Running     0          107m   10.244.0.3   minikube   <none>           <none>
+postgres-0                        1/1     Running     0          27m    10.244.0.4   minikube   <none>           <none>
+productos-migrate-5sqmq           0/1     Completed   0          22m    10.244.0.5   minikube   <none>           <none>

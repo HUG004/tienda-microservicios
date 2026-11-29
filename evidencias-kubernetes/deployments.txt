@@ -1,0 +1,4 @@
+NAME             READY   UP-TO-DATE   AVAILABLE   AGE
+api-inventario   1/1     1            1           20m
+api-productos    1/1     1            1           20m
+api-resenas      1/1     1            1           20m

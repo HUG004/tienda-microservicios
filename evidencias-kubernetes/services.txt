@@ -1,0 +1,6 @@
+NAME             TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)     AGE
+api-inventario   ClusterIP   10.101.175.80    <none>        8004/TCP    19m
+api-productos    ClusterIP   10.108.158.241   <none>        8002/TCP    19m
+api-resenas      ClusterIP   10.96.69.106     <none>        8008/TCP    19m
+mongodb          ClusterIP   None             <none>        27017/TCP   107m
+postgres         ClusterIP   None             <none>        5432/TCP    27m
