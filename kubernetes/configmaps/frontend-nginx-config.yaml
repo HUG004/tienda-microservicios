@@ -16,7 +16,7 @@ data:
 
         location ~* ^/api/(pagos/procesar|inventario/reservar|inventario/liberar|inventario/confirmar|inventario/proteger-reserva|inventario/reservas|envios/crear|envios/generar|.*/interno) {
             return 403 '{"exito":false,"error":{"codigo":"ACCESO_DENEGADO","mensaje":"Ruta interna no accesible desde el proxy público"}}';
-            add_header Content-Type application/json;
+            default_type application/json;
         }
 
         location / {

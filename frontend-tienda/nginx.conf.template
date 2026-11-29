@@ -11,7 +11,7 @@ server {
     # Bloqueo explícito de rutas exclusivamente internas desde el proxy público
     location ~* ^/api/(pagos/procesar|inventario/reservar|inventario/liberar|inventario/confirmar|inventario/proteger-reserva|inventario/reservas|envios/crear|envios/generar|.*/interno) {
         return 403 '{"exito":false,"error":{"codigo":"ACCESO_DENEGADO","mensaje":"Ruta interna no accesible desde el proxy público"}}';
-        add_header Content-Type application/json;
+        default_type application/json;
     }
 
     # Enrutamiento SPA de Angular
@@ -21,7 +21,7 @@ server {
 
     # 1. Usuarios -> 8001
     location /api/usuarios {
-        set $upstream_usuarios http://api-usuarios.tienda.svc.cluster.local:8001;
+        set $upstream_usuarios http://api-usuarios:8001;
         proxy_pass $upstream_usuarios;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -31,7 +31,7 @@ server {
 
     # 2. Productos -> 8002
     location /api/productos {
-        set $upstream_productos http://api-productos.tienda.svc.cluster.local:8002;
+        set $upstream_productos http://api-productos:8002;
         proxy_pass $upstream_productos;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -41,7 +41,7 @@ server {
 
     # 3. Envíos -> 8003
     location /api/envios {
-        set $upstream_envios http://api-envios.tienda.svc.cluster.local:8003;
+        set $upstream_envios http://api-envios:8003;
         proxy_pass $upstream_envios;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -51,7 +51,7 @@ server {
 
     # 4. Inventario -> 8004
     location /api/inventario {
-        set $upstream_inventario http://api-inventario.tienda.svc.cluster.local:8004;
+        set $upstream_inventario http://api-inventario:8004;
         proxy_pass $upstream_inventario;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -61,7 +61,7 @@ server {
 
     # 5. Carrito -> 8005
     location /api/carrito {
-        set $upstream_carrito http://api-carrito.tienda.svc.cluster.local:8005;
+        set $upstream_carrito http://api-carrito:8005;
         proxy_pass $upstream_carrito;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -71,7 +71,7 @@ server {
 
     # 6. Pedidos -> 8006
     location /api/pedidos {
-        set $upstream_pedidos http://api-pedidos.tienda.svc.cluster.local:8006;
+        set $upstream_pedidos http://api-pedidos:8006;
         proxy_pass $upstream_pedidos;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -81,7 +81,7 @@ server {
 
     # 7. Pagos -> 8007
     location /api/pagos {
-        set $upstream_pagos http://api-pagos.tienda.svc.cluster.local:8007;
+        set $upstream_pagos http://api-pagos:8007;
         proxy_pass $upstream_pagos;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -91,7 +91,7 @@ server {
 
     # 8. Reseñas -> 8008
     location /api/resenas {
-        set $upstream_resenas http://api-resenas.tienda.svc.cluster.local:8008;
+        set $upstream_resenas http://api-resenas:8008;
         proxy_pass $upstream_resenas;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
